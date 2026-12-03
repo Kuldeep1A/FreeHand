@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import difflib
+import hashlib
 import json
 import math
 import os
@@ -2838,6 +2839,12 @@ def models_key(cfg: dict[str, Any]) -> tuple[str, ...]:
             str(cfg.get("api_key_env") or ""), str(cfg.get("auth") or "auto"))
 
 
+def models_scope(cfg: dict[str, Any]) -> str:
+    """An opaque picker identity: connection edits invalidate lists without exposing connection details."""
+    identity = (cfg.get("connection_id") or "current", models_key(cfg))
+    return hashlib.sha256(json.dumps(identity).encode("utf-8")).hexdigest()
+
+
 def list_models(cfg: dict[str, Any]) -> list[str]:
     """The models a session with this config can switch to, fetched now (and kept for models_now). Raises
     LookupError (with what to do) without a key."""
@@ -2884,18 +2891,15 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
                                                     str(gw["api_base"]))]
     official = str(cfg.get("api_base") or "").rstrip("/") == providers.get(providers.RESPONSES).api_base
     if provider == "openai-responses" and official and plan_signs(cfg):
-        token = auth.Store().access_token()
-        try:
-            session.refresh_models(token, cfg["api_base"])     # keeps context windows current
-        except Exception:  # noqa: BLE001
-            pass
-        return [m["slug"] for m in auth.list_models(token, cfg["api_base"])]
+        token = auth.Store().access_token(timeout=5)
+        models = session.refresh_models(token, cfg["api_base"], timeout=5)
+        return [m["slug"] for m in models if m.get("visibility", "list") == "list" and m.get("slug")]
     key = None if cfg.get("auth") == "none" else providers.api_key(str(cfg.get("api_key_env") or ""))
     if provider == "anthropic":
         if not key:
             raise LookupError("No Anthropic API key: `freehand login anthropic` saves one "
                               f"(or set ${cfg.get('api_key_env')}).")
-        return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider)]
+        return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider, timeout=5)]
     can_list = key or provider == "openai-chat" or cfg.get("auth") == "none"
     return [m["slug"] for m in auth.list_models(key, cfg["api_base"])] if can_list else []
 
