@@ -10,6 +10,8 @@ All notable changes to Freehand are recorded here. The format follows
 - Linux x86_64 RPM desktop packages for installation with dnf on Fedora, built and published alongside AppImage and deb.
 
 ### Fixed
+- Anthropic sessions convert path-based image blocks to API-ready images on send, including inside tool results;
+  unreadable or unsupported files become text notes without rewriting the transcript. Image recovery also handles 422.
 - The macOS desktop app uses the system CA file by default, so OpenRouter model lists and ChatGPT sign-in no longer
   require a Homebrew certificate file (#69).
 - The READMEs list the deb and rpm Linux installers next to the AppImage, matching what releases publish.
