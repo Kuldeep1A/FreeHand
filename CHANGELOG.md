@@ -10,6 +10,8 @@ All notable changes to Freehand are recorded here. The format follows
 - Linux x86_64 RPM desktop packages for installation with dnf on Fedora, built and published alongside AppImage and deb.
 
 ### Fixed
+- Terminal image attachments in WSL accept Windows drive and UNC paths from drag-and-drop or pasted text,
+  preserving literal backslashes and using `wslpath` for mount translation.
 - Anthropic sessions convert path-based image blocks to API-ready images on send, including inside tool results;
   unreadable or unsupported files become text notes without rewriting the transcript. Image recovery also handles 422.
 - `max_turns` applies per run or user message instead of across the whole session, so long-running headless sessions
