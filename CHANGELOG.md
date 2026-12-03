@@ -7,11 +7,15 @@ All notable changes to Freehand are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Experimental GitHub Copilot sign-in and model support through the optional official SDK, with device-code login
+  in the terminal and browser, while Freehand retains its tool loop and editable transcript (#36).
+- Linux x86_64 RPM desktop packages for installation with dnf on Fedora, built and published alongside AppImage and deb.
 - Optional Responses processing tiers in Settings → Models, with connection defaults and per-model overrides;
   explicitly selected tiers are forwarded unchanged, while an unset tier leaves requests unchanged (#32).
-- Linux x86_64 RPM desktop packages for installation with dnf on Fedora, built and published alongside AppImage and deb.
 
 ### Fixed
+- Terminal image attachments in WSL accept Windows drive and UNC paths from drag-and-drop or pasted text,
+  preserving literal backslashes and using `wslpath` for mount translation.
 - Saving a new connection or changing its endpoint or credentials checks its model list in the background,
   with a short timeout, safe error details and a retryable inline result; failed checks never undo the save (#44).
 - Anthropic sessions convert path-based image blocks to API-ready images on send, including inside tool results;
