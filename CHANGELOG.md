@@ -9,6 +9,9 @@ All notable changes to Freehand are recorded here. The format follows
 ### Added
 - Experimental GitHub Copilot sign-in and model support through the optional official SDK, with device-code login
   in the terminal and browser, while Freehand retains its tool loop and editable transcript (#36).
+- Custom connections pre-fill model limits from an offline, bundled models.dev catalog when choosing or typing a
+  model ID. Automatic limits are saved per model; manual overrides stay intact. `freehand models --sync` also
+  refreshes output limits and capabilities (#47).
 - Linux x86_64 RPM desktop packages for installation with dnf on Fedora, built and published alongside AppImage and deb.
 - Optional Responses processing tiers in Settings → Models, with connection defaults and per-model overrides;
   explicitly selected tiers are forwarded unchanged, while an unset tier leaves requests unchanged (#32).
@@ -18,6 +21,8 @@ All notable changes to Freehand are recorded here. The format follows
   preserving literal backslashes and using `wslpath` for mount translation.
 - Saving a new connection or changing its endpoint or credentials checks its model list in the background,
   with a short timeout, safe error details and a retryable inline result; failed checks never undo the save (#44).
+- Restore the previous transcript without retrying when a gateway rejects an edit for mismatched tool calls and
+  results inside a successful HTTP response.
 - Anthropic sessions convert path-based image blocks to API-ready images on send, including inside tool results;
   unreadable or unsupported files become text notes without rewriting the transcript. Image recovery also handles 422.
 - `max_turns` applies per run or user message instead of across the whole session, so long-running headless sessions

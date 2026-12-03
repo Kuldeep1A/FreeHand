@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from freehand import session, ui
-from test_web_model_settings import choose, click, fill, loaded, open_models, save
+from freehand import modelmetadata, session, ui
+from test_web_model_settings import choose, click, edit, fill, loaded, open_models, save
 from test_web_workbench import start
 import test_web_e2e as e2e
 import test_workbench as wb
@@ -54,6 +54,7 @@ def test_tier_setting_round_trip_clear_and_existing_session_unchanged(client, ch
 
 
 def test_model_override_inherits_and_protocol_switch_hides_and_clears_tiers(client, chrome_page):
+    session.save_setting("model", "custom")
     session.save_setting("service_tier", "priority")
     session.save_setting("model_options", {"custom": {"service_tier": "flex"}})
     start(chrome_page, client, wb.create(client))
@@ -131,3 +132,26 @@ def test_tier_control_is_translated_and_can_save_in_chinese(client, chrome_page)
     click(chrome_page, "保存")
     chrome_page.wait_for("[...document.querySelectorAll('.toast')].some(n => n.textContent.includes('已保存'))")
     assert session.read_settings()["service_tier"] == "priority" and not chrome_page.exceptions
+
+
+def test_model_limit_suggestions_do_not_infer_or_scope_the_connection_tier(client, chrome_page, monkeypatch):
+    catalog = {"catalog-one": {"context_window": 96000, "max_output_tokens": 12000},
+               "catalog-two": {"context_window": 48000, "max_output_tokens": 6000}}
+    monkeypatch.setattr(modelmetadata, "bundled", lambda: catalog)
+    session.save_setting("model", "custom")
+    start(chrome_page, client, wb.create(client))
+    open_models(chrome_page)
+    edit(chrome_page, "Default model", "catalog-one")
+    chrome_page.wait_for("document.querySelector('[aria-label=\"Context window\"]').value === '96000'")
+    assert selected(chrome_page) == ""
+    choose(chrome_page, "Processing tier", "priority")
+    for model in catalog:
+        edit(chrome_page, "Default model", model)
+        save(chrome_page)
+        loaded(chrome_page)
+        saved = session.read_settings()
+        assert saved["service_tier"] == "priority" and selected(chrome_page) == "priority"
+        assert saved["model_options"][model] == catalog[model]
+        cfg = session.new_config(client.hub.cwd, interactive=True)
+        assert cfg["service_tier"] == "priority" and cfg["context_window"] == catalog[model]["context_window"]
+    assert session.read_settings()["model_options"] == catalog and not chrome_page.exceptions
