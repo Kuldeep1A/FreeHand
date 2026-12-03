@@ -205,6 +205,7 @@ def test_lookup_failure_keeps_custom_model_usable(client, chrome_page, catalog):
 
 
 def test_real_bundled_metadata_in_chinese_desktop_and_mobile(client, chrome_page, monkeypatch):
+    chrome_page.call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
     # Only model discovery is scripted; the limits shown in the screenshot are from the shipped snapshot.
     monkeypatch.setattr(ui, "list_models", lambda cfg: ["Qwen/Qwen3-32B"])
     monkeypatch.setattr(ui, "models_now", ui.list_models)
@@ -215,7 +216,8 @@ def test_real_bundled_metadata_in_chinese_desktop_and_mobile(client, chrome_page
     chrome_page.eval("keep('freehand.appearance', {...recall('freehand.appearance',{}),language:'zh'})")
     chrome_page.eval("window.freehandStorage.flush()")
     chrome_page.call("Page.reload")
-    chrome_page.wait_for("document.documentElement.lang === 'zh-CN' && Boolean(window.freehandWorkbench)")
+    # Reload can briefly expose a document without its root element on CI browsers.
+    chrome_page.wait_for("document.documentElement?.lang === 'zh-CN' && Boolean(window.freehandWorkbench)")
     chrome_page.eval("void openSettings('account', 'advanced')")
     chrome_page.wait_for("Boolean(document.querySelector('[data-section=models] [aria-label=上下文窗口]'))")
     expected = session.model_metadata("Qwen/Qwen3-32B")
@@ -231,5 +233,7 @@ def test_real_bundled_metadata_in_chinese_desktop_and_mobile(client, chrome_page
         chrome_page.eval("document.querySelector('[aria-label=默认模型]').closest('.card').scrollIntoView({block:'start'})")
         assert chrome_page.eval("document.querySelector('.settings-page').scrollWidth "
                                 "<= document.querySelector('.settings-page').clientWidth")
+        chrome_page.eval("document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))"
+                         ".forEach(a => a.finish())")
         review_screenshots(chrome_page, f"model-metadata-{size}")
     assert not chrome_page.exceptions
